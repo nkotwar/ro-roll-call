@@ -358,6 +358,42 @@ function ring(joined, total) {
   const r = 40, c = 2 * Math.PI * r, f = total ? joined / total : 0;
   return `<div class="ring" role="img" aria-label="${joined} of ${total} branches joined"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="${r}" fill="none" stroke-width="8" style="stroke:var(--surface-2)"/><circle cx="46" cy="46" r="${r}" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${f ? c * (1 - f) : c}" style="stroke:var(--in);transition:stroke-dashoffset .6s"/></svg><div class="num"><b>${joined}/${total}</b><span>branches</span></div></div>`;
 }
+/* Seat arc (the logo, read left to right): one seat per expected branch. Seats fill from the left:
+   blue for in now, then yellow for joined and left, empty outlines for not joined. The emblem sits in the middle.
+   Seats are counts, not fixed branches. New joiners pop in, leavers turn yellow; the first draw sweeps in once. */
+const ARCS = { key: '', inn: 0, left: 0 };
+function arcSeats(n) {
+  const rows = n <= 11 ? 1 : n <= 24 ? 2 : n <= 40 ? 3 : 4, R0 = 80, R1 = 148;
+  const radii = Array.from({ length: rows }, (_, i) => rows === 1 ? R1 : R0 + (R1 - R0) * i / (rows - 1));
+  const sum = radii.reduce((a, b) => a + b, 0);
+  const cnt = radii.map(r => Math.max(1, Math.round(n * r / sum))); cnt[rows - 1] += n - cnt.reduce((a, b) => a + b, 0);
+  let gap = rows > 1 ? (R1 - R0) / (rows - 1) : 40; const out = [];
+  radii.forEach((r, i) => { const c = cnt[i]; if (c > 1) gap = Math.min(gap, Math.PI * r / (c - 1));
+    for (let k = 0; k < c; k++) { const a = c === 1 ? Math.PI / 2 : Math.PI - Math.PI * k / (c - 1); out.push({ x: 160 + r * Math.cos(a), y: 162 - r * Math.sin(a), a, row: i }); } });
+  const sr = Math.max(4, Math.min(12, gap * .4));
+  return out.sort((p, q) => (q.a - p.a) || (p.row - q.row)).map(p => ({ ...p, r: sr }));
+}
+function seatArc(inn, left, total, act, tab, key) {
+  if (!total) return `<div class="arc-empty">No branches picked to attend yet.</div>`;
+  const fresh = ARCS.key !== key, pIn = fresh ? 0 : ARCS.inn, pLeft = fresh ? 0 : ARCS.left;
+  const seats = arcSeats(total), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const html = seats.map((p, i) => {
+    const st = i < inn ? 'in' : i < inn + left ? 'left' : 'miss';
+    let anim = '';
+    if (!reduce && st !== 'miss') {
+      if (fresh) anim = ` sweep" style="animation-delay:${Math.round(i * 28)}ms`;
+      else if (st === 'in' && i >= pIn) anim = ' pop';
+      else if (st === 'left' && !(i >= pIn && i < pIn + pLeft)) anim = ' turn';
+    }
+    return `<circle class="seat ${st}${anim}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}"/>`;
+  }).join('');
+  ARCS.key = key; ARCS.inn = inn; ARCS.left = left;
+  const chip = (k, l, n) => `<button class="arc-chip ${k}" data-act="${act}" data-k="${k}" aria-pressed="${tab === k}"><i></i>${l}<b>${n}</b></button>`;
+  return `<div class="seat-arc"><svg viewBox="0 0 320 176" role="img" aria-label="${inn + left} of ${total} branches joined: ${inn} in now, ${left} left, ${total - inn - left} not joined">${html}
+      <image href="cbi-emblem.png" x="139" y="96" width="42" height="42"/>
+      <text x="160" y="164" text-anchor="middle" class="arc-num">${inn + left}<tspan class="arc-of">/${total}</tspan></text></svg>
+    <div class="arc-chips">${chip('in', 'In now', inn)}${chip('left', 'Left', left)}${chip('miss', 'Not joined', total - inn - left)}</div></div>`;
+}
 // Minutes since the scheduled Time of VC (not since the Meet link opened).
 function vcRun(t) {
   const d = (Date.now() - t) / 60000;
@@ -455,9 +491,7 @@ function viewBoard() {
       ${d.headedBy ? `<div class="sub">Headed by ${esc(d.headedBy)}</div>` : ''}
       ${liveBadge()}
     </div>
-    <div class="score">${ring(b.joined, b.total)}
-      <div class="tallies"><div class="tally in"><b>${b.inCount}</b><span>In now</span></div><div class="tally left"><b>${b.leftCount}</b><span>Left</span></div><div class="tally miss"><b>${b.missCount}</b><span>Not joined</span></div></div>
-    </div>
+    ${seatArc(b.inCount, b.leftCount, b.total, 'board-tab', U.boardTab, 'h' + s.meetingCode + ':' + b.total)}
     ${syncLine(s)}
   </section>
   ${b.untagged.length ? `<section class="card untagged"><div class="row"><span class="title grow">${b.untagged.length} ${b.untagged.length === 1 ? 'person needs' : 'people need'} a tag</span><span class="sub">tap to match</span></div>
