@@ -174,6 +174,11 @@ function openExpected() {
         const keep = quick.filter(([kk, , ff]) => kk !== k.dataset.expk && branches.filter(ff).every(u => sel.has(u.code))).map(x => x[2]);
         bs.forEach(u => { if (!keep.some(ff => ff(u))) sel.delete(u.code); });
       } else bs.forEach(u => sel.add(u.code));
+      // Credit Officer also flips "Count RO staff too" when the RO has Credit Officers of its own
+      if (k.dataset.expk === 'co' && ro && f(ro)) {
+        const on = bs.every(u => sel.has(u.code));
+        on ? sel.add(ro.code) : sel.delete(ro.code); $('#exp-ro').checked = on;
+      }
       draw(); return;
     }
     const r = e.target.closest('[data-exp]');
