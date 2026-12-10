@@ -127,6 +127,10 @@ function openExpected() {
   const branches = S.units.filter(u => !u.isRO).sort((a, b) => a.name.localeCompare(b.name));
   const ro = S.units.find(u => u.isRO);
   const presets = [['all', 'All', u => true]];
+  // Quick picks that add to the selection and can be combined (tap again to take them back out)
+  const has = re => u => u.staff.some(p => re.test(p.designation || ''));
+  const quick = [['afo', 'With AFO', has(/agri\w* finance officer|\bafo\b/i)], ['co', 'With Credit Officer', has(/credit officer/i)]]
+    .filter(([, , f]) => branches.some(f));
   let q = '';
   const draw = () => {
     const n = branches.filter(u => sel.has(u.code)).length;
@@ -135,7 +139,9 @@ function openExpected() {
     $('#exp-presets').innerHTML = presets.map(([k, l, f]) => {
       const on = branches.every(u => f(u) === sel.has(u.code));
       return `<button class="pick" aria-pressed="${on}" data-expq="${k}">${l}<b>${branches.filter(f).length}</b></button>`;
-    }).join('') + `<button class="pick" data-expq="none" aria-pressed="${!n}">None</button>`;
+    }).join('') + `<button class="pick" data-expq="none" aria-pressed="${!n}">None</button>`
+      + quick.map(([k, l, f]) => { const bs = branches.filter(f);
+        return `<button class="pick" data-expk="${k}" aria-pressed="${bs.every(u => sel.has(u.code))}">${l}<b>${bs.length}</b></button>`; }).join('');
     const ql = q.trim().toLowerCase();
     const match = u => !ql || (u.name + ' ' + u.code + ' ' + (u.alpha || '')).toLowerCase().includes(ql);
     const html = branches.filter(match).map(u => `<button class="att-row" data-exp="${u.code}" aria-pressed="${sel.has(u.code)}"><span class="code">${u.code}</span><div class="grow"><div class="title">${esc(u.name)}</div>${u.category === 'METRO' ? '<div class="sub">Metro branch</div>' : ''}</div><span class="att-tick">${I.check}</span></button>`).join('');
@@ -159,6 +165,15 @@ function openExpected() {
     if (p) {
       const k = p.dataset.expq, f = (presets.find(x => x[0] === k) || [])[2];
       for (const u of branches) { sel.delete(u.code); if (f && f(u)) sel.add(u.code); }
+      draw(); return;
+    }
+    const k = e.target.closest('[data-expk]');
+    if (k) {
+      const [, , f] = quick.find(x => x[0] === k.dataset.expk), bs = branches.filter(f);
+      if (bs.every(u => sel.has(u.code))) {   // on → off: drop its branches, except those another active quick pick still covers
+        const keep = quick.filter(([kk, , ff]) => kk !== k.dataset.expk && branches.filter(ff).every(u => sel.has(u.code))).map(x => x[2]);
+        bs.forEach(u => { if (!keep.some(ff => ff(u))) sel.delete(u.code); });
+      } else bs.forEach(u => sel.add(u.code));
       draw(); return;
     }
     const r = e.target.closest('[data-exp]');
