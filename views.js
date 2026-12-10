@@ -302,7 +302,7 @@ function viewShare() {
   const s = S.session;
   renderTop('VC Desk', { back: true });
   if (!s) return '';
-  const d = s.details, msg = shareText(s), b = board();
+  const d = s.details, msg = shareText(s), b = board(), ex = attSummary(s.expected);
   return `
   <section class="card pad m-card">
     <div class="m-head"><div class="grow"><div class="m-title">Invite</div><div class="sub mono">${esc(s.meetingCode)}</div></div>
@@ -312,15 +312,16 @@ function viewShare() {
         <button class="round-btn" data-act="copy-share" aria-label="Copy invite">${I.copy}</button>
       </div></div>
     ${s.controlsNote ? `<div class="banner warn">${I.alert}<div>${esc(s.controlsNote)}</div></div>` : ''}
-    <div class="when-row"><span class="flabel">Time of VC</span><label class="when-pill">${I.clock}<span class="when-txt" id="m-when-txt">${esc(whenPill(d.when))}</span><input type="datetime-local" id="m-when" data-det="when" aria-label="Time of VC" value="${esc(d.when ? toLocalInput(new Date(d.when)) : '')}"></label></div>
-    <div class="field"><label for="m-agenda">Agenda</label><textarea class="input" id="m-agenda" rows="2" data-det="agenda" placeholder="Tap below or type your own">${esc(d.agenda)}</textarea>
+    <div class="field"><div class="when-row"><label for="m-agenda">Agenda</label><label class="when-pill">${I.clock}<span class="when-txt" id="m-when-txt">${esc(whenPill(d.when))}</span><input type="datetime-local" id="m-when" data-det="when" aria-label="Time of VC" value="${esc(d.when ? toLocalInput(new Date(d.when)) : '')}"></label></div><textarea class="input agenda-in" id="m-agenda" rows="1" data-det="agenda" placeholder="Tap below or type your own">${esc(d.agenda)}</textarea>
       ${agendaPicks(d.agenda, 'det')}</div>
     <div class="field"><label for="m-head">Headed by</label><input class="input" id="m-head" data-det="headedBy" value="${esc(d.headedBy)}" placeholder="Name and designation">
       <div class="picks" id="m-head-picks">${headPicks().map(h => `<button type="button" class="pick" aria-pressed="${h === d.headedBy}" data-act="det-pick" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div></div>
   </section>
 
   <section class="card pad m-card">
-    <div class="m-head"><div class="grow"><div class="m-title">Attendance</div><div class="sub">${b.joined} of ${b.total} joined · ${b.inCount} in now</div></div>
+    <div class="m-head att-line"><button type="button" class="att-who" data-act="edit-expected" aria-label="Who should attend">
+        <span class="att-num"><b>${ex.n}</b><span>of ${ex.total}</span></span>
+        <div class="grow"><div class="m-title">Attendance</div><div class="sub">${b.joined} of ${b.total} joined · ${b.inCount} in now</div></div></button>
       <div class="icon-row">
         <button class="mini-btn primary" data-act="attendance-image">${I.share}Image</button>
         <button class="round-btn" data-act="copy-summary" aria-label="Copy attendance as text">${I.copy}</button>
@@ -329,12 +330,16 @@ function viewShare() {
 
   ${liveDeskCard()}
 
-  <section class="m-card-plain">
-    <div class="sec-label" style="margin:0 0 8px">Who should attend</div>
-    ${attField(s.expected, 'edit-expected')}
-  </section>
-
-  <button class="link-btn" data-act="to-board">Go to live board ${I.chev}</button>`;
+  ${deskBar(s, b)}`;
+}
+/* Pinned above the tabs on the VC Desk: live numbers and the way to the live board (hidden while typing) */
+function deskBar(s, b) {
+  const start = s.details && s.details.when ? Date.parse(s.details.when) : NaN;
+  const before = start > Date.now() && !b.joined;
+  const line = before ? `Starts ${fmtClock(s.details.when)} · ${b.total} expected` : `${b.joined} of ${b.total} joined · ${b.inCount} in now`;
+  const first = !s.deskSeen; if (first) { s.deskSeen = true; save(); }
+  return `<button class="desk-bar${first ? ' hello' : ''}" data-act="to-board"><span class="live-dot"></span>
+    <div class="grow"><div class="t">Live board</div><div class="s">${line}</div></div>${I.chev}</button>`;
 }
 const whenPill = w => w ? new Date(w).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + fmtClock(w) : 'Set time';
 function onDetail(t) {
