@@ -363,7 +363,7 @@ function ring(joined, total) {
    Seats are counts, not fixed branches. New joiners pop in, leavers turn yellow; the first draw sweeps in once. */
 const ARCS = { key: '', inn: 0, left: 0 };
 function arcSeats(n) {
-  const rows = n <= 11 ? 1 : n <= 24 ? 2 : n <= 40 ? 3 : 4, R0 = 80, R1 = 148;
+  const rows = n < 5 ? 1 : n < 8 ? 2 : n <= 40 ? 3 : 4, R0 = 80, R1 = 148;   // small meetings still get 2 or 3 rows
   const radii = Array.from({ length: rows }, (_, i) => rows === 1 ? R1 : R0 + (R1 - R0) * i / (rows - 1));
   const sum = radii.reduce((a, b) => a + b, 0);
   const cnt = radii.map(r => Math.max(1, Math.round(n * r / sum))); cnt[rows - 1] += n - cnt.reduce((a, b) => a + b, 0);
