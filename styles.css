@@ -367,22 +367,22 @@ textarea.input.agenda-in{min-height:48px}
 /* Live board seat arc (the logo, left to right) */
 .seat-arc{display:flex;flex-direction:column;align-items:center;gap:10px}
 .seat-arc svg{width:100%;max-width:340px;height:auto;display:block}
-.seat{transform-box:fill-box;transform-origin:center}
-.seat.in{fill:var(--accent)}
-.seat.left{fill:#F6C453}
-.seat.miss{fill:none;stroke:var(--muted);stroke-opacity:.55;stroke-width:1.6}
+.seat{fill:none;stroke-linecap:round;transform-box:fill-box;transform-origin:center}
+.seat.in{stroke:var(--accent)}
+.seat.left{stroke:#F6C453}
+.seat.miss{stroke:var(--line)}
 .seat.sweep{animation:seatin .45s cubic-bezier(.3,.7,.4,1) both}
 .seat.pop{animation:seatpop .7s cubic-bezier(.3,.7,.4,1)}
 .seat.turn{animation:seatturn .6s ease-out}
 @keyframes seatin{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
-@keyframes seatpop{0%{transform:scale(.3)}35%{transform:scale(1.45)}60%{transform:scale(.92)}100%{transform:none}}
-@keyframes seatturn{0%{fill:var(--accent)}100%{fill:#F6C453}}
+@keyframes seatpop{0%{transform:scale(.4);opacity:.3}40%{transform:scale(1.15);opacity:1}70%{transform:scale(.96)}100%{transform:none}}
+@keyframes seatturn{0%{stroke:var(--accent)}100%{stroke:#F6C453}}
 .arc-num{font-family:var(--mono);font-size:22px;font-weight:600;fill:var(--ink)}
 .arc-of{font-size:14px;fill:var(--muted)}
 .arc-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .arc-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .arc-chip i{width:10px;height:10px;border-radius:50%;flex:none}
-.arc-chip.in i{background:var(--accent)} .arc-chip.left i{background:#F6C453} .arc-chip.miss i{border:1.6px solid var(--muted)}
+.arc-chip.in i{background:var(--accent)} .arc-chip.left i{background:#F6C453} .arc-chip.miss i{background:var(--line)}
 .arc-chip b{font-family:var(--mono);font-weight:600}
 .arc-chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .arc-empty{text-align:center;color:var(--muted);font-size:13.5px;padding:8px 0}
