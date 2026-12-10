@@ -502,7 +502,9 @@ function viewLive() {
       ${sn.agenda ? `<div class="agenda">${esc(sn.agenda)}</div>` : ''}
       ${sn.head ? `<div class="sub">Headed by ${esc(sn.head)}</div>` : ''}
     </div>
-    ${seatArc(sn.inCount, sn.leftCount, sn.total, 'live-tab', LV.tab, 'v' + (sn.code || '') + ':' + sn.total)}
+    <div class="score">${ring(sn.joined, sn.total)}
+      <div class="tallies"><div class="tally in"><b>${sn.inCount}</b><span>In now</span></div><div class="tally left"><b>${sn.leftCount}</b><span>Left</span></div><div class="tally miss"><b>${sn.missCount}</b><span>Not joined</span></div></div>
+    </div>
     ${liveFreshLine()}
   </section>
   <div class="board-tabs"><div class="seg" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-pressed="${LV.tab === k}" data-act="live-tab" data-k="${k}">${l} <span class="mono" style="opacity:.7">${n}</span></button>`).join('')}</div></div>

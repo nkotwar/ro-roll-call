@@ -330,16 +330,16 @@ function viewShare() {
 
   ${liveDeskCard()}
 
-  ${deskBar(s, b)}`;
+  ${deskArc(s, b)}`;
 }
-/* Pinned above the tabs on the VC Desk: live numbers and the way to the live board (hidden while typing) */
-function deskBar(s, b) {
+/* VC Desk: the seat arc is the way into the live board (tap anywhere; a chip opens that tab) */
+function deskArc(s, b) {
   const start = s.details && s.details.when ? Date.parse(s.details.when) : NaN;
   const before = start > Date.now() && !b.joined;
-  const line = before ? `Starts ${fmtClock(s.details.when)} · ${b.total} expected` : `${b.joined} of ${b.total} joined · ${b.inCount} in now`;
   const first = !s.deskSeen; if (first) { s.deskSeen = true; save(); }
-  return `<button class="desk-bar${first ? ' hello' : ''}" data-act="to-board"><span class="live-dot"></span>
-    <div class="grow"><div class="t">Live board</div><div class="s">${line}</div></div>${I.chev}</button>`;
+  return `<section class="card desk-arc${first ? ' hello' : ''}" data-act="to-board" role="button" aria-label="Open live board">
+    <div class="desk-arc-head"><span class="live-dot"></span><span class="t">Live board</span><span class="s">${before ? `Starts ${fmtClock(s.details.when)}` : `${b.inCount} in now`}</span>${I.chev}</div>
+    ${seatArc(b.inCount, b.leftCount, b.total, 'desk-tab', '', 'd' + s.meetingCode + ':' + b.total)}</section>`;
 }
 const whenPill = w => w ? new Date(w).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + fmtClock(w) : 'Set time';
 function onDetail(t) {
@@ -491,7 +491,9 @@ function viewBoard() {
       ${d.headedBy ? `<div class="sub">Headed by ${esc(d.headedBy)}</div>` : ''}
       ${liveBadge()}
     </div>
-    ${seatArc(b.inCount, b.leftCount, b.total, 'board-tab', U.boardTab, 'h' + s.meetingCode + ':' + b.total)}
+    <div class="score">${ring(b.joined, b.total)}
+      <div class="tallies"><div class="tally in"><b>${b.inCount}</b><span>In now</span></div><div class="tally left"><b>${b.leftCount}</b><span>Left</span></div><div class="tally miss"><b>${b.missCount}</b><span>Not joined</span></div></div>
+    </div>
     ${syncLine(s)}
   </section>
   ${b.untagged.length ? `<section class="card untagged"><div class="row"><span class="title grow">${b.untagged.length} ${b.untagged.length === 1 ? 'person needs' : 'people need'} a tag</span><span class="sub">tap to match</span></div>

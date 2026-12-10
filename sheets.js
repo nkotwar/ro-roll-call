@@ -579,6 +579,7 @@ const ACT = {
   },
   'det-pick': el => { const inp = $('#m-head'); if (!inp) return; inp.value = el.dataset.v; onDetail(inp); },
   'to-board': () => { leaveRoute(); U.tab = 'meet'; render(); window.scrollTo(0, 0); },
+  'desk-tab': el => { U.boardTab = el.dataset.k; leaveRoute(); U.tab = 'meet'; render(); window.scrollTo(0, 0); },
   'go-share': () => go({ name: 'share' }),
   'board-tab': el => { U.boardTab = el.dataset.k; renderMain(); },
   reconnect: async () => { try { await G.getToken(true); if (S.session) S.session.error = null; save(); renderMain(); toast('Reconnected to Google'); syncNow(); } catch (e) { toast(e.message); } },   // clear the warning the moment sign-in succeeds
