@@ -363,15 +363,22 @@ function ring(joined, total) {
    Seats are counts, not fixed branches. New joiners pop in, leavers turn yellow; the first draw sweeps in once. */
 const ARCS = { key: '', inn: 0, left: 0 };
 function arcSeats(n) {
-  const rows = n < 5 ? 1 : n < 8 ? 2 : n <= 40 ? 3 : 4, R0 = 80, R1 = 148;   // small meetings still get 2 or 3 rows
-  const radii = Array.from({ length: rows }, (_, i) => rows === 1 ? R1 : R0 + (R1 - R0) * i / (rows - 1));
-  const sum = radii.reduce((a, b) => a + b, 0);
-  const cnt = radii.map(r => Math.max(1, Math.round(n * r / sum))); cnt[rows - 1] += n - cnt.reduce((a, b) => a + b, 0);
-  let gap = rows > 1 ? (R1 - R0) / (rows - 1) : 40; const out = [];
-  radii.forEach((r, i) => { const c = cnt[i]; if (c > 1) gap = Math.min(gap, Math.PI * r / (c - 1));
-    for (let k = 0; k < c; k++) { const a = c === 1 ? Math.PI / 2 : Math.PI - Math.PI * k / (c - 1); out.push({ x: 160 + r * Math.cos(a), y: 162 - r * Math.sin(a), a, row: i }); } });
-  const sr = Math.max(4, Math.min(12, gap * .4));
-  return out.sort((p, q) => (q.a - p.a) || (p.row - q.row)).map(p => ({ ...p, r: sr }));
+  // Packed like a parliament chart: even spacing s along every row and between rows, inner radius >= A*s
+  // so the emblem fits. As many rows as the count allows (up to 4); a few seats make one tight arc.
+  const A = 2.2, T = Math.PI;
+  let k = 1; while (k < 4 && n >= (k + 1) + T * ((k + 1) * A + (k + 1) * k / 2)) k++;
+  const a = Math.max(A, ((n - k) / T - k * (k - 1) / 2) / k);       // inner radius in seat spacings
+  const s = Math.min(44, 150 / (a + k - 1 + .42)), r = .38 * s;   // few seats: a smaller, tighter arc
+  const radii = Array.from({ length: k }, (_, i) => (a + i) * s);
+  const cnt = radii.map(R => Math.max(1, Math.round(T * R / s) + 1));
+  let d = n - cnt.reduce((x, y) => x + y, 0);
+  for (let i = k - 1; d; i = (i - 1 + k) % k) { if (d > 0) { cnt[i]++; d--; } else if (cnt[i] > 1) { cnt[i]--; d++; } }
+  const cy = 6 + radii[k - 1] + r, out = [];
+  radii.forEach((R, i) => { const c = cnt[i];
+    for (let j = 0; j < c; j++) { const t = c === 1 ? Math.PI / 2 : Math.PI - Math.PI * j / (c - 1); out.push({ x: 160 + R * Math.cos(t), y: cy - R * Math.sin(t), a: t, row: i, r }); } });
+  out.sort((p, q) => (q.a - p.a) || (p.row - q.row));
+  out.cy = cy; out.inner = radii[0]; out.r = r;
+  return out;
 }
 function seatArc(inn, left, total, act, tab, key) {
   if (!total) return `<div class="arc-empty">No branches picked to attend yet.</div>`;
@@ -389,9 +396,10 @@ function seatArc(inn, left, total, act, tab, key) {
   }).join('');
   ARCS.key = key; ARCS.inn = inn; ARCS.left = left;
   const chip = (k, l, n) => `<button class="arc-chip ${k}" data-act="${act}" data-k="${k}" aria-pressed="${tab === k}"><i></i>${l}<b>${n}</b></button>`;
-  return `<div class="seat-arc"><svg viewBox="0 0 320 176" role="img" aria-label="${inn + left} of ${total} branches joined: ${inn} in now, ${left} left, ${total - inn - left} not joined">${html}
-      <image href="cbi-emblem.png" x="139" y="96" width="42" height="42"/>
-      <text x="160" y="164" text-anchor="middle" class="arc-num">${inn + left}<tspan class="arc-of">/${total}</tspan></text></svg>
+  const cy = seats.cy, em = Math.max(22, Math.min(46, seats.inner - seats.r - 26)), H = Math.ceil(cy + seats.r + 6);
+  return `<div class="seat-arc"><svg viewBox="0 0 320 ${H}" role="img" aria-label="${inn + left} of ${total} branches joined: ${inn} in now, ${left} left, ${total - inn - left} not joined">${html}
+      <image href="cbi-emblem.png" x="${(160 - em / 2).toFixed(1)}" y="${(cy - em - 24).toFixed(1)}" width="${em.toFixed(1)}" height="${em.toFixed(1)}"/>
+      <text x="160" y="${(cy + 6).toFixed(1)}" text-anchor="middle" class="arc-num">${inn + left}<tspan class="arc-of">/${total}</tspan></text></svg>
     <div class="arc-chips">${chip('in', 'In now', inn)}${chip('left', 'Left', left)}${chip('miss', 'Not joined', total - inn - left)}</div></div>`;
 }
 // Minutes since the scheduled Time of VC (not since the Meet link opened).
