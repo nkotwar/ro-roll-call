@@ -442,6 +442,8 @@ function liveEcgState() {
 function liveFreshLine() {
   const sn = LV.snap; if (!sn || sn.ended) return '<span id="lv-fresh"></span>';
   const age = now() - LV.at;
+  // Hazri (the phone app) marks the board paused when the host pauses tracking with the app closed.
+  if (sn.paused) return `<div class="stale-line" id="lv-fresh">${I.alert}<span>The host paused tracking ${esc(ago(sn.pausedAt || LV.at))}. The board updates again when they resume.</span></div>`;
   if (age > LIVE_STALE_MS) return `<div class="stale-line" id="lv-fresh">${I.alert}<span>The host's phone last updated ${esc(ago(LV.at))}. The board may be behind.</span></div>`;
   if (!LV.online) return `<div class="stale-line" id="lv-fresh">${I.alert}<span>Reconnecting… check your internet.</span></div>`;
   return '<span id="lv-fresh"></span>';
