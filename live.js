@@ -574,7 +574,7 @@ async function livePoke() {
   if (!LV.me || LV.left || LV.gone || !LV.hadAccess || now() - (LV.pokedAt || 0) < 10e3) return;
   const key = LV.keys[LV.e]; if (!key) return;
   LV.pokedAt = now();
-  try { await liveReq('PUT', LV.id, 'pub/calls/r_' + LV.me.vid, await liveSeal(key, { at: now() }, LV.e)); } catch (e) {}
+  try { await liveReq('PUT', LV.id, 'pub/calls/r_' + LV.me.vid, await liveSeal(key, { at: now() }, LV.e)); toast("Asked the host's phone to check now"); } catch (e) {}
 }
 async function liveExit() {
   if (!(await confirmSheet('Stop watching?', 'The board stops updating on this phone and the host sees you have left. You can open the link again any time.', 'Stop watching'))) return;
