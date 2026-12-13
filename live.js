@@ -198,7 +198,7 @@ async function liveHostCalls(tree) {
   for (const k in tree) {
     if (LH.remote[k] === tree[k]) continue;
     LH.remote[k] = tree[k];
-    if (k.startsWith('g_') || k.startsWith('n_') || k === '_hb') continue;
+    if (k.startsWith('g_') || k.startsWith('n_') || k.startsWith('r_') || k === '_hb') continue;
     const v = await liveOpen(LH.keys[sealEpoch(tree[k])], tree[k]); if (!v) continue;   // older keys too: a call finished after its caller was removed still counts
     const code = +k, mine = S.calls[code];
     if (!code || (mine && mine.at >= v.at)) continue;
@@ -413,14 +413,16 @@ async function liveViewerTree(tree, ok) {
     const snap = await liveOpen(key, tree.board);
     if (!snap) { if (!e) LV.bad = true; else LV.noKey = true; renderMain(); return; }
     LV.rawBoard = tree.board; dirty = true;
+    const first = !LV.hadAccess;
     LV.noKey = false; LV.hadAccess = true; LV.e = e;
+    if (first) setTimeout(livePoke, 0); // page just opened (or reloaded by pulling down): ask for fresh data
     const before = LV.snap ? new Set(LV.snap.in.map(r => r.c)) : null;
     LV.snap = snap; LV.at = Math.max(LV.at, snap.at || 0);
     if (before) { const fresh = snap.in.filter(r => !before.has(r.c)).length; if (fresh) ecgEvents(fresh, 0); }
     }
   }
   for (const k in calls) {
-    if (LV.rawCalls[k] === calls[k] || k.startsWith('g_') || k.startsWith('n_')) continue;
+    if (LV.rawCalls[k] === calls[k] || k.startsWith('g_') || k.startsWith('n_') || k.startsWith('r_')) continue; // r_: refresh requests to the host
     const key = LV.keys[sealEpoch(calls[k])]; if (!key) continue;
     const v = await liveOpen(key, calls[k]); if (!v) continue;
     LV.rawCalls[k] = calls[k];
@@ -562,7 +564,17 @@ function liveVisible() {
   if (document.hidden) { if (LV.pending) LV.pending.away = true; return; }
   if (LV.pending && LV.pending.away) { LV.pending.away = false; setTimeout(liveFeedback, 350); }
   livePresence();
+  livePoke();
   if (LV.listener) LV.listener.refresh();
+}
+/* Ask the host's phone to check the meeting now (the native Hazri app does; older hosts ignore it).
+   Sent when the page opens, when you come back to it, and when you pull to refresh; at most once every
+   10 s from this phone. The host's phone reads it within ~5 s and publishes what it finds. */
+async function livePoke() {
+  if (!LV.me || LV.left || LV.gone || !LV.hadAccess || now() - (LV.pokedAt || 0) < 10e3) return;
+  const key = LV.keys[LV.e]; if (!key) return;
+  LV.pokedAt = now();
+  try { await liveReq('PUT', LV.id, 'pub/calls/r_' + LV.me.vid, await liveSeal(key, { at: now() }, LV.e)); } catch (e) {}
 }
 async function liveExit() {
   if (!(await confirmSheet('Stop watching?', 'The board stops updating on this phone and the host sees you have left. You can open the link again any time.', 'Stop watching'))) return;
