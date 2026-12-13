@@ -396,3 +396,6 @@ textarea.input.agenda-in{min-height:48px}
 .desk-arc.hello{animation:deskhello 1.1s ease-in-out 2}
 @keyframes deskhello{0%,100%{transform:none}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.desk-arc.hello{animation:none}}
+
+/* live link: joiners' profile photos inside their chips */
+.chip .pf { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; margin: 0 6px 0 -4px; vertical-align: -4px; }

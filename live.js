@@ -441,6 +441,11 @@ function liveEcgState() {
   const n = sn.in.reduce((a, r) => a + r.ppl.filter(p => p.a).length, 0);
   return { mode: n ? 'live' : 'faint', n };
 }
+/* A joiner's Google profile photo, when the host's app has one (field ph; older hosts don't send it).
+   Only Google's own photo addresses are shown. */
+function livePf(p) {
+  return p.ph && /^https:\/\/lh\d\.googleusercontent\.com\//.test(p.ph) ? `<img class="pf" src="${esc(p.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+}
 function liveFreshLine() {
   const sn = LV.snap; if (!sn || sn.ended) return '<span id="lv-fresh"></span>';
   const age = now() - LV.at;
@@ -489,12 +494,12 @@ function viewLive() {
     }).join('') : `<div class="empty"><b>Everyone expected has joined</b>All ${sn.total} branches have been in the meeting.</div>`;
   } else if (LV.tab === 'left') {
     list = sn.left.length ? sn.left.map(r => `<div class="item"><span class="stripe left"></span><div class="grow"><div class="row" style="gap:8px"><span class="code">${r.c}</span><span class="title ellipsis">${esc(r.n)}</span></div>
-        <div class="sub">Left at ${fmtTime(r.t)} · knows about the meeting</div><div class="people-inline">${r.ppl.map(p => `<span class="chip ${p.a ? 'in' : 'left'}">${esc(p.n)}</span>`).join('')}</div>${liveChip(r.c)}</div>
+        <div class="sub">Left at ${fmtTime(r.t)} · knows about the meeting</div><div class="people-inline">${r.ppl.map(p => `<span class="chip ${p.a ? 'in' : 'left'}">${livePf(p)}${esc(p.n)}</span>`).join('')}</div>${liveChip(r.c)}</div>
         ${r.nums.length ? `<button class="icon-btn" data-act="live-nums" data-code="${r.c}" aria-label="Numbers for ${esc(r.n)}">${I.phone}</button>` : ''}</div>`).join('')
       : `<div class="empty"><b>No one has left yet</b>Branches whose people join and then drop off will appear here.</div>`;
   } else {
     list = sn.in.length ? sn.in.map(r => `<div class="item"><span class="stripe in"></span><div class="grow"><div class="row" style="gap:8px"><span class="code">${r.c}</span><span class="title ellipsis">${esc(r.n)}</span>${r.x ? '<span class="chip">not expected</span>' : ''}</div>
-        <div class="people-inline">${r.ppl.map(p => `<span class="chip ${p.a ? 'in' : 'left'}">${esc(p.n)}</span>`).join('')}</div></div></div>`).join('')
+        <div class="people-inline">${r.ppl.map(p => `<span class="chip ${p.a ? 'in' : 'left'}">${livePf(p)}${esc(p.n)}</span>`).join('')}</div></div></div>`).join('')
       : `<div class="empty"><b>No branch has joined yet</b>The board fills in as soon as people enter the meeting.</div>`;
   }
   const when = sn.when ? new Date(sn.when) : null;
