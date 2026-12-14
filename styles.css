@@ -399,3 +399,6 @@ textarea.input.agenda-in{min-height:48px}
 
 /* live link: joiners' profile photos inside their chips */
 .chip .pf { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; margin: 0 6px 0 -4px; vertical-align: -4px; }
+.pf-sm { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; margin-right: 6px; vertical-align: -4px; }
+.pf-num { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; margin-right: 12px; }
+.pf-none { display: inline-block; background: var(--surface2, #eef0f4); }

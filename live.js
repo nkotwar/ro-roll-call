@@ -443,8 +443,8 @@ function liveEcgState() {
 }
 /* A joiner's Google profile photo, when the host's app has one (field ph; older hosts don't send it).
    Only Google's own photo addresses are shown. */
-function livePf(p) {
-  return p.ph && /^https:\/\/lh\d\.googleusercontent\.com\//.test(p.ph) ? `<img class="pf" src="${esc(p.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+function livePf(p, cls = 'pf') {
+  return p.ph && /^https:\/\/lh\d\.googleusercontent\.com\//.test(p.ph) ? `<img class="${cls}" src="${esc(p.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
 }
 function liveFreshLine() {
   const sn = LV.snap; if (!sn || sn.ended) return '<span id="lv-fresh"></span>';
@@ -488,7 +488,7 @@ function viewLive() {
     list = sn.miss.length ? sn.miss.map(r => {
       const first = r.nums[0];
       return `<div class="item"><span class="stripe miss"></span><div class="grow"><div class="row" style="gap:8px"><span class="code">${r.c}</span><span class="title ellipsis">${esc(r.n)}</span></div>
-        <div class="sub ellipsis">${r.bm ? esc(r.bm) : 'No staff listed'}</div>${liveChip(r.c)}</div>
+        <div class="sub ellipsis">${livePf(r, 'pf-sm')}${r.bm ? esc(r.bm) : 'No staff listed'}</div>${liveChip(r.c)}</div>
         ${r.nums.length ? `<button class="icon-btn" data-act="live-nums" data-code="${r.c}" aria-label="More numbers for ${esc(r.n)}">${I.more}</button>` : ''}
         ${canCall && first ? `<a class="call-btn" ${dial(r.c, first[0], first[1])}>${I.phone}Call</a>` : ''}</div>`;
     }).join('') : `<div class="empty"><b>Everyone expected has joined</b>All ${sn.total} branches have been in the meeting.</div>`;
@@ -526,7 +526,7 @@ function liveNumsSheet(code) {
   openSheet(`
     <div class="sheet-head"><span class="code" style="margin-top:3px">${r.c}</span><div class="grow"><h3>${esc(r.n)}</h3><div class="sub">${LV.calls[code] ? liveChip(code).replace(/<\/?div[^>]*>/g, '') : 'Not called yet'}</div></div><button class="icon-btn" data-act="sheet-close" aria-label="Close">${I.x}</button></div>
     <div class="sheet-body">
-      <div class="list card" style="box-shadow:none;border:1px solid var(--line)">${r.nums.map(([l, n, sub]) => `<div class="item"><div class="grow"><div class="title ellipsis">${esc(l)}</div><div class="sub"><span class="mono">${esc(n)}</span>${sub ? ' · ' + esc(sub) : ''}</div></div><button class="icon-btn" data-act="copy" data-v="${esc(n)}" aria-label="Copy number">${I.copy}</button>${LV.snap.ended ? '' : `<a class="call-btn" ${dial(r.c, l, n)}>${I.phone}Call</a>`}</div>`).join('')}</div>
+      <div class="list card" style="box-shadow:none;border:1px solid var(--line)">${r.nums.map(([l, n, sub, ph]) => `<div class="item">${livePf({ ph }, 'pf-num') || '<span class="pf-num pf-none"></span>'}<div class="grow"><div class="title ellipsis">${esc(l)}</div><div class="sub"><span class="mono">${esc(n)}</span>${sub ? ' · ' + esc(sub) : ''}</div></div><button class="icon-btn" data-act="copy" data-v="${esc(n)}" aria-label="Copy number">${I.copy}</button>${LV.snap.ended ? '' : `<a class="call-btn" ${dial(r.c, l, n)}>${I.phone}Call</a>`}</div>`).join('')}</div>
       ${LV.snap.ended ? '' : `<div class="flabel">Call status</div>${statusPicker(r.c)}`}
     </div>`);
 }
